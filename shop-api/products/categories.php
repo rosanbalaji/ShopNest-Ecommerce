@@ -1,0 +1,1 @@
+<?php require_once '../config/cors.php';require_once '../config/db.php';$rows=$pdo->query('SELECT id,name FROM categories ORDER BY name')->fetchAll();echo json_encode(['success'=>true,'categories'=>$rows]);

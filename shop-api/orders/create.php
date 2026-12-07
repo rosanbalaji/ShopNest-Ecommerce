@@ -1,0 +1,7 @@
+<?php require_once '../config/cors.php';require_once '../helpers/auth.php';$u=current_user($pdo);$d=json_input();$name=trim($d['name']??'');$phone=trim($d['phone']??'');$address=trim($d['address']??'');$items=$d['items']??[];
+if(!$name||!preg_match('/^[0-9+ -]{8,15}$/',$phone)||strlen($address)<10||!is_array($items)||!count($items))respond(['success'=>false,'message'=>'Valid delivery details and cart items are required'],422);
+try{$pdo->beginTransaction();$total=0;$clean=[];
+foreach($items as $item){$pid=(int)($item['product_id']??0);$qty=(int)($item['qty']??0);if($pid<1||$qty<1)throw new Exception('Invalid cart item');$s=$pdo->prepare('SELECT id,name,price,stock FROM products WHERE id=? FOR UPDATE');$s->execute([$pid]);$p=$s->fetch();if(!$p||$p['stock']<$qty)throw new Exception('Insufficient stock for '.($p['name']??'a product'));$total+=(float)$p['price']*$qty;$clean[]=[$pid,$qty,(float)$p['price']];}
+$o=$pdo->prepare('INSERT INTO orders(user_id,total,status,name,phone,address) VALUES(?,?,\'Pending\',?,?,?)');$o->execute([$u['id'],$total,$name,$phone,$address]);$oid=$pdo->lastInsertId();
+foreach($clean as [$pid,$qty,$price]){$it=$pdo->prepare('INSERT INTO order_items(order_id,product_id,qty,price) VALUES(?,?,?,?)');$it->execute([$oid,$pid,$qty,$price]);$up=$pdo->prepare('UPDATE products SET stock=stock-? WHERE id=?');$up->execute([$qty,$pid]);}
+$pdo->commit();respond(['success'=>true,'order_id'=>$oid,'total'=>$total]);}catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();respond(['success'=>false,'message'=>$e->getMessage()],400);}

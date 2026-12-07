@@ -1,0 +1,1 @@
+<?php require_once '../config/cors.php';require_once '../helpers/auth.php';require_admin($pdo);$d=json_input();$id=(int)($d['id']??0);$s=$pdo->prepare('DELETE FROM products WHERE id=?');$s->execute([$id]);respond(['success'=>true]);

@@ -1,0 +1,1 @@
+<?php require_once '../config/cors.php';require_once '../helpers/auth.php';require_admin($pdo);$users=$pdo->query("SELECT id,name,email,created_at FROM users WHERE role='user' ORDER BY created_at DESC")->fetchAll();respond(['success'=>true,'users'=>$users]);
